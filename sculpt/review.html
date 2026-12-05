@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Body sculpt · GymLab</title>
+<style>
+:root{color-scheme:light;--ink:#1c2724;--muted:#59615d;--paper:#f5f4ef;--line:#d0d2c8;--green:#2c493c}*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.45 system-ui,-apple-system,sans-serif}main{display:grid;grid-template-columns:minmax(0,1fr) minmax(290px,355px);min-height:100svh}.stage{position:relative;isolation:isolate;min-height:600px;height:100svh;overflow:hidden;background:radial-gradient(ellipse at 50% 46%,#323935 0,#202824 58%,#19211e 100%)}canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}canvas:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #92ad6f;outline-offset:3px}.labels{position:absolute;inset:20px 0 auto;display:flex;pointer-events:none;color:#d6dbd4;font-size:13px;font-weight:600;letter-spacing:.035em}.labels span{flex:1;text-align:center}.labels[hidden]{display:none}.stage.compare:after{content:"";position:absolute;top:9%;bottom:7%;left:50%;width:1px;background:#b6c5b629;pointer-events:none}.hint{position:absolute;bottom:12px;left:16px;color:#c4cac2;font-size:12px;pointer-events:none}aside{align-self:center;padding:32px 28px}.brand{font-weight:700;letter-spacing:-.04em;color:var(--green);font-size:18px;margin-bottom:38px}h1{font:normal clamp(36px,4vw,51px)/1.05 Georgia,serif;letter-spacing:-.045em;margin:0 0 12px}.description{color:var(--muted);margin:0 0 22px}.preset{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:10px 0;display:flex;justify-content:space-between;align-items:center}.preset strong{font-size:21px;font-variant-numeric:tabular-nums}.control{margin-top:23px}.row{display:flex;justify-content:space-between;align-items:baseline;gap:12px}.control label,.label{font-size:14px;font-weight:650}.value{font-variant-numeric:tabular-nums;font-size:14px}.range{width:100%;accent-color:var(--green);margin:12px 0 2px;cursor:pointer}.edge{display:flex;justify-content:space-between;color:var(--muted);font-size:12px}.segment{display:flex;border:1px solid var(--line);border-radius:7px;overflow:hidden;margin:8px 0 0}.segment button{flex:1;min-width:0;background:transparent;border:0;border-right:1px solid var(--line);padding:9px 1px;font-size:14px;color:var(--ink)}button{font:inherit;cursor:pointer}.segment button:last-child{border:0}.segment button[aria-pressed=true]{background:var(--green);color:white}.switch{display:flex;align-items:center;gap:8px;margin-top:20px;font-size:14px;cursor:pointer}.switch input{width:17px;height:17px;accent-color:var(--green)}.export{border:0;background:var(--ink);color:#fff;width:100%;border-radius:6px;margin-top:22px;padding:11px 10px;font-weight:600}.detail{font-size:12px;color:var(--muted);margin:8px 0 0}.err{display:grid;place-items:center;position:absolute;inset:0;color:white;padding:30px}.err[hidden]{display:none}@media(max-width:760px){main{display:block}.stage{min-height:360px;height:65svh}.brand{margin-bottom:8px;font-size:16px}aside{padding:22px 20px}.description{margin-bottom:16px}.control{margin-top:16px}h1{font-size:36px}.hint{font-size:11px}}@media(max-height:690px) and (min-width:761px){aside{padding:16px 22px}.brand{margin-bottom:14px}.stage{min-height:560px}.control{margin-top:13px}.switch,.export{margin-top:13px}}
+</style></head><body><main><section class="stage" aria-label="Sculpt preview"><canvas tabindex="0" aria-label="Rotatable body sculpt. Drag to orbit or use the arrow keys. Home resets the camera."></canvas><div class="labels" hidden><span>Smooth base</span><span>Current sculpt</span></div><div class="hint">Drag to orbit · Arrow keys rotate</div><div id="err" class="err" hidden></div></section><aside><div class="brand">GymLab</div><h1>Body sculpt</h1><p class="description">Inspect the silhouette and muscle contours in a relaxed A-pose.</p><div class="preset"><span>BMI preset</span><strong>16</strong></div>
+<div class="control"><div class="row"><label for="definition">Muscle definition</label><output id="val" for="definition" class="value">100%</output></div><input class="range" id="definition" type="range" min="0" max="100" value="100"><div class="edge"><span>Smooth base</span><span>Chiseled</span></div></div>
+<div class="control"><div class="label" id="viewLabel">View</div><div class="segment" role="group" aria-labelledby="viewLabel"><button data-a="0" aria-pressed="false">Front</button><button data-a="22.5" aria-pressed="true">¾</button><button data-a="90" aria-pressed="false">Side</button><button data-a="180" aria-pressed="false">Back</button></div></div>
+<div class="control"><div class="label" id="frameLabel">Framing</div><div class="segment" role="group" aria-labelledby="frameLabel"><button data-f="body" aria-pressed="true">Full body</button><button data-f="torso" aria-pressed="false">Torso</button></div></div>
+<label class="switch"><input type="checkbox" id="compare">Compare with smooth base</label>
+<button class="export" id="export">Download this shape as GLB</button><p class="detail">The file opens at the selected definition and retains the adjustable shape.</p>
+</aside></main>
+<script id="model" type="application/octet-stream">__GLB__</script><script>
+'use strict';
+const $=s=>document.querySelector(s), stage=$('.stage'), range=$('#definition');
+let canvas=$('canvas'), camAngle=22.5, pitch=1.5, framing='body', definition=1, compare=false, queued=false;
+const data=Uint8Array.from(atob($('#model').textContent.trim()),c=>c.charCodeAt(0));
+const dv=new DataView(data.buffer), jl=dv.getUint32(12,true), meta=JSON.parse(new TextDecoder().decode(data.subarray(20,20+jl))), bin=28+jl;
+function array(i){const a=meta.accessors[i],v=meta.bufferViews[a.bufferView],Type={5126:Float32Array,5123:Uint16Array,5125:Uint32Array}[a.componentType];return new Type(data.buffer,bin+(v.byteOffset||0)+(a.byteOffset||0),a.count*(a.type==='VEC3'?3:1));}
+const meshes=meta.meshes[0].primitives.map(p=>({p:array(p.attributes.POSITION),n:array(p.attributes.NORMAL),d:array(p.targets[0].POSITION),dn:array(p.targets[0].NORMAL),idx:array(p.indices),eye:p.material===1}));
+function vectors(){
+ const a=camAngle*Math.PI/180,b=pitch*Math.PI/180,c=Math.cos(a),s=Math.sin(a),u=Math.cos(b),v=Math.sin(b);
+ return {right:[c,0,-s],up:[-s*v,u,-c*v],front:[s*u,v,c*u],center:[0,framing==='body'?.887:1.279,-.085]};
+}
+function paneSpan(w,h){return framing==='body'?Math.max(1.87,1.00*h/w):Math.max(.75,.59*h/w);}
+function request(){if(!queued){queued=true;requestAnimationFrame(()=>{queued=false;draw();});}}
+function activeButtons(){
+ document.querySelectorAll('[data-a]').forEach(b=>b.setAttribute('aria-pressed',String(Math.abs((camAngle-parseFloat(b.dataset.a)+540)%360-180)<.2)));
+ document.querySelectorAll('[data-f]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.f===framing)));
+}
+let gl=canvas.getContext('webgl2',{antialias:true,alpha:true,premultipliedAlpha:false}), gpuDraw,ctx;
+function setupGPU(){
+ const vs=`#version 300 es
+ precision highp float;
+ layout(location=0) in vec3 p;layout(location=1) in vec3 n;layout(location=2) in vec3 d;layout(location=3) in vec3 dn;
+ uniform vec3 rightAxis,upAxis,frontAxis,center;uniform vec2 scale;uniform float weight;
+ out vec3 normal;
+ void main(){vec3 pos=p+d*weight-center;vec3 q=normalize(n+dn*weight);normal=vec3(dot(q,rightAxis),dot(q,upAxis),dot(q,frontAxis));gl_Position=vec4(dot(pos,rightAxis)*scale.x,dot(pos,upAxis)*scale.y,-dot(pos,frontAxis)*.5,1.);}`;
+ const fs=`#version 300 es
+ precision highp float;
+ in vec3 normal;out vec4 color;uniform vec3 baseColor;
+ void main(){vec3 n=normalize(normal);float k=dot(n,normalize(vec3(-.85,1.08,.78)));float f=max(dot(n,normalize(vec3(.82,.12,.46))),0.);float r=max(dot(n,normalize(vec3(1.,.45,-.65))),0.);float spec=pow(max(dot(n,normalize(vec3(-.34,.64,.96))),0.),18.);float v=.28+.64*clamp((k+.19)/1.19,0.,1.)+.12*f+.16*r*r+.035*max(dot(n,normalize(vec3(0.,-1.,.5))),0.);color=vec4(baseColor*(v+.05*spec)+spec*vec3(.05,.061,.072),1.);}`;
+ function shader(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s;}
+ const prog=gl.createProgram();gl.attachShader(prog,shader(gl.VERTEX_SHADER,vs));gl.attachShader(prog,shader(gl.FRAGMENT_SHADER,fs));gl.linkProgram(prog);if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(prog));gl.useProgram(prog);
+ const uni=Object.fromEntries(['rightAxis','upAxis','frontAxis','center','scale','weight','baseColor'].map(k=>[k,gl.getUniformLocation(prog,k)]));
+ for(const m of meshes){m.vao=gl.createVertexArray();gl.bindVertexArray(m.vao);for(const [i,a] of [m.p,m.n,m.d,m.dn].entries()){const buff=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buff);gl.bufferData(gl.ARRAY_BUFFER,a,gl.STATIC_DRAW);gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,3,gl.FLOAT,false,0,0);}const ix=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ix);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,m.idx,gl.STATIC_DRAW);}
+ gl.enable(gl.DEPTH_TEST);gl.enable(gl.CULL_FACE);gl.clearColor(0,0,0,0);
+ gpuDraw=(left,w,h,mix,basis)=>{gl.viewport(left,0,w,h);const span=paneSpan(w,h);gl.uniform2f(uni.scale,2*h/(span*w),2/span);gl.uniform1f(uni.weight,mix);for(const [u,p] of [['rightAxis','right'],['upAxis','up'],['frontAxis','front'],['center','center']])gl.uniform3fv(uni[u],basis[p]);for(const m of meshes){gl.uniform3fv(uni.baseColor,m.eye?[.85,.70,.64]:[.894,.706,.60]);gl.bindVertexArray(m.vao);gl.drawElements(gl.TRIANGLES,m.idx.length,m.idx instanceof Uint32Array?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT,0);}};
+}
+function software(){if(gl){const replacement=canvas.cloneNode(false);canvas.replaceWith(replacement);canvas=replacement;gl=null;}ctx=canvas.getContext('2d');if(!ctx)throw Error('Open the SVG turntable in a browser to inspect the sculpt.');}
+try{if(gl)setupGPU();else software();}catch(e){software();}
+function cpuPane(left,w,h,mix,basis,img,zbuf){
+ const s=h/paneSpan(w,h),R=basis.right,U=basis.up,F=basis.front,C=basis.center,pixels=img.data,full=img.width;
+ for(const m of meshes){
+  const {p,n,d,dn,idx}=m;const buf=m.proj||(m.proj=new Float32Array(p.length/3*4));
+  for(let i=0,j=0;i<p.length;i+=3,j+=4){
+   const x=p[i]+mix*d[i]-C[0],y=p[i+1]+mix*d[i+1]-C[1],z=p[i+2]+mix*d[i+2]-C[2];
+   buf[j]=left+w*.5+s*(x*R[0]+y*R[1]+z*R[2]);buf[j+1]=h*.5-s*(x*U[0]+y*U[1]+z*U[2]);buf[j+2]=x*F[0]+y*F[1]+z*F[2];
+   const a=n[i]+mix*dn[i],b=n[i+1]+mix*dn[i+1],c=n[i+2]+mix*dn[i+2],mag=1/(Math.hypot(a,b,c)||1);
+   const nx=(a*R[0]+b*R[1]+c*R[2])*mag,ny=(a*U[0]+b*U[1]+c*U[2])*mag,nz=(a*F[0]+b*F[1]+c*F[2])*mag;
+   const k=-.538*nx+.683*ny+.494*nz,fill=Math.max(0,.867*nx+.127*ny+.487*nz),rim=Math.max(0,.784*nx+.353*ny-.510*nz);
+   buf[j+3]=.28+.64*Math.min(1,Math.max(0,(k+.19)/1.19))+.12*fill+.16*rim*rim+.035*Math.max(0,-.894*ny+.447*nz)+.10*Math.pow(Math.max(0,-.282*nx+.53*ny+.798*nz),18);
+  }
+  for(let i=0;i<idx.length;i+=3){
+   const a=4*idx[i],b=4*idx[i+1],c=4*idx[i+2],ax=buf[a],ay=buf[a+1],bx=buf[b],by=buf[b+1],cx=buf[c],cy=buf[c+1];
+   const area=(bx-ax)*(cy-ay)-(by-ay)*(cx-ax);if(area>=-.001)continue;
+   const xmin=Math.max(left,Math.floor(Math.min(ax,bx,cx))),xmax=Math.min(left+w-1,Math.ceil(Math.max(ax,bx,cx))),ymin=Math.max(0,Math.floor(Math.min(ay,by,cy))),ymax=Math.min(h-1,Math.ceil(Math.max(ay,by,cy)));
+   const ux=(cy-ay)/area,uy=-(cx-ax)/area,vx=-(by-ay)/area,vy=(bx-ax)/area,az=buf[a+2],bz=buf[b+2]-az,cz=buf[c+2]-az,al=buf[a+3],bl=buf[b+3]-al,cl=buf[c+3]-al;
+   for(let y=ymin;y<=ymax;y++){let u=(xmin+.5-ax)*ux+(y+.5-ay)*uy,v=(xmin+.5-ax)*vx+(y+.5-ay)*vy;for(let x=xmin,k=y*full+x;x<=xmax;x++,k++,u+=ux,v+=vx){if(u<0||v<0||u+v>1)continue;const zz=az+u*bz+v*cz;if(zz<=zbuf[k])continue;zbuf[k]=zz;const shade=al+u*bl+v*cl;pixels[4*k]=(m.eye?215:228)*shade;pixels[4*k+1]=180*shade;pixels[4*k+2]=(m.eye?160:153)*shade;pixels[4*k+3]=255;}}
+  }
+ }
+}
+function draw(){
+ const rect=canvas.getBoundingClientRect(),factor=gl?Math.min(2,devicePixelRatio||1):Math.min(1,820/Math.max(rect.width,rect.height)),w=Math.max(1,Math.round(rect.width*factor)),h=Math.max(1,Math.round(rect.height*factor));
+ if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
+ const basis=vectors(),cut=Math.floor(w*.5),panes=compare?[[0,cut,0],[cut,w-cut,definition]]:[[0,w,definition]];
+ if(gl){gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);for(const [left,width,m] of panes)gpuDraw(left,width,h,m,basis);}
+ else{const img=ctx.createImageData(w,h),depth=new Float32Array(w*h).fill(-Infinity);for(const [left,width,m] of panes)cpuPane(left,width,h,m,basis,img,depth);ctx.putImageData(img,0,0);}
+ stage.dataset.renderer=gl?'webgl':'software';stage.dataset.weight=String(definition);
+}
+range.addEventListener('input',()=>{definition=Number(range.value)/100;$('#val').textContent=range.value+'%';request();});
+document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{camAngle=Number(b.dataset.a);pitch=1.5;activeButtons();request();});
+document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{framing=b.dataset.f;activeButtons();request();});
+$('#compare').onchange=e=>{compare=e.target.checked;stage.classList.toggle('compare',compare);$('.labels').hidden=!compare;request();};
+let drag=null;canvas.onpointerdown=e=>{if(e.button!==0)return;drag=[e.clientX,e.clientY,camAngle,pitch];canvas.setPointerCapture(e.pointerId);};canvas.onpointermove=e=>{if(!drag)return;camAngle=(drag[2]+(e.clientX-drag[0])*.47+3600)%360;pitch=Math.max(-35,Math.min(35,drag[3]+(e.clientY-drag[1])*.25));activeButtons();request();};
+canvas.onpointerup=canvas.onpointercancel=()=>drag=null;
+canvas.onkeydown=e=>{const k=e.key;if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home'].includes(k))return;e.preventDefault();if(k==='Home'){camAngle=22.5;pitch=1.5;framing='body';}else if(k==='ArrowLeft'||k==='ArrowRight')camAngle=(camAngle+(k==='ArrowLeft'?-15:15)+360)%360;else pitch=Math.max(-35,Math.min(35,pitch+(k==='ArrowUp'?5:-5)));activeButtons();request();};
+$('#export').onclick=()=>{
+ const g=JSON.parse(JSON.stringify(meta));g.meshes[0].weights=[definition];
+ const json=new TextEncoder().encode(JSON.stringify(g)),length=Math.ceil(json.length/4)*4,raw=new Uint8Array(20+length+data.length-(20+jl)),view=new DataView(raw.buffer);raw.set(data.subarray(0,20));view.setUint32(8,raw.length,true);view.setUint32(12,length,true);raw.fill(32,20,20+length);raw.set(json,20);raw.set(data.subarray(20+jl),20+length);
+ const link=document.createElement('a'),url=URL.createObjectURL(new Blob([raw],{type:'model/gltf-binary'}));link.href=url;link.download='GymLab-BMI16-Definition-'+String(Math.round(definition*100))+'.glb';link.click();setTimeout(()=>URL.revokeObjectURL(url),5000);
+};
+new ResizeObserver(request).observe(stage);request();
+</script></body></html>
