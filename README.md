@@ -20,3 +20,7 @@ The viewer in `viewer/` is ready to use. Its authoring template and export code 
 ## License and attribution
 
 Released under CC0 1.0. The sculpt uses MakeHuman's hm08 mesh, morph targets, eye geometry and skeleton weights, also released under CC0. See [MakeHuman](https://github.com/makehumancommunity/makehuman). Source files retain their original attribution.
+
+## Browser anatomy runtime (V18)
+
+The separate [V18 fixed-preset runtime](runtime/v18/README.md) contains the approved browser geometry, AO, curl contraction and elbow-contact corrective. Existing adjustable sculpt assets and viewer are unchanged.
